@@ -23,6 +23,14 @@ npm run build
 
 想直接看结尾，可以在浏览器地址末尾加上 `#ending`。
 
+## 奶羊的跨年照
+
+<a href="assets/nailong-sheep.png">
+  <img src="assets/nailong-sheep.png" width="320" alt="奶羊围着红围巾，举着 2027 金色手牌，在烟花下歪头笑">
+</a>
+
+[查看 PNG 原图（1122 × 1402）](assets/nailong-sheep.png)
+
 ## 项目文件
 
 场景和交互在 `src/main.js`，小羊的三维模型和动作在 `src/flock.js`，页面样式在 `src/index.template`。脚本 `build.cjs` 用 esbuild 打包，三维角色由 Three.js 绘制。生成的网页包含 Three.js 的许可声明。
