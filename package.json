@@ -1,0 +1,15 @@
+{
+  "name": "new-year-fireworks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "给你占了个看烟花的好位置 · 小圆蛋互动跨年夜",
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "three": "0.172.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.5"
+  }
+}

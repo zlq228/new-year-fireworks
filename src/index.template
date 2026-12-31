@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#060d31">
+<title>给你占了个看烟花的好位置 🎆</title>
+<style>
+:root{color-scheme:dark;--ink:#19213a;--gold:#ffda79;--ivory:#fff5db;--bottom:max(env(safe-area-inset-bottom),14px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#040927;color:var(--ivory);overflow:hidden;font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;user-select:none;-webkit-user-select:none}
+main{position:relative;height:100vh;height:100dvh;width:100vw;overflow:hidden;isolation:isolate;touch-action:none;outline:none}
+button{color:inherit;font:inherit;font-weight:650;cursor:pointer;border:0;background:transparent;display:flex;align-items:center;justify-content:center;padding:0;gap:9px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #f8e69e;outline-offset:4px}
+button:active{scale:.97}
+svg{height:1.28em;width:1.28em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.9}
+[hidden]{display:none!important}
+canvas,.full{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:block}
+#dusk{background:linear-gradient(180deg,#070d2a00 74%,#110d2f55 100%)}
+#intro{display:flex;align-items:center;justify-content:flex-start;flex-direction:column;top:max(5.6vh,env(safe-area-inset-top));height:auto;text-align:center}
+#date{font-size:clamp(12px,1.9vh,19px);font-weight:650;letter-spacing:.2em;display:flex;align-items:center;gap:1em;color:#ffe096;text-shadow:0 2px 10px #ae4f08}
+#date::before,#date::after{content:'';display:block;width:clamp(36px,5vw,70px);height:1px;background:linear-gradient(90deg,transparent,#fdc460)}
+#date::after{rotate:180deg}
+h1{margin:min(1.9vh,16px) 0 0;line-height:1.17;color:#fff9e5;letter-spacing:.04em;font-weight:950;font-size:min(8.7vh,8.1vw,110px);-webkit-text-stroke:.035em currentColor;filter:drop-shadow(0 .05em 0 #291b4c) drop-shadow(0 0 20px #e987282d);transform:rotate(-4deg) skew(-5deg);text-wrap:nowrap}
+h1 small{display:block;font-weight:inherit;font-size:.69em;margin-bottom:.1em}
+h1 strong{color:#ffda75;position:relative;font-weight:inherit}
+h1 svg{width:105%;height:.26em;position:absolute;left:-3%;bottom:-.17em;overflow:visible;stroke:none}
+.flare{position:absolute;top:30%;color:#ffdc81;filter:drop-shadow(0 0 .16em #ffbe50a6);font-size:.47em;-webkit-text-stroke:0}
+.flare.a{left:.3em;transform:rotate(14deg)}.flare.b{right:.2em;top:7%;font-size:.72em}
+#start{position:absolute;bottom:max(7.9vh,calc(20px + var(--bottom)));left:50%;translate:-50%;height:clamp(56px,8vh,77px);padding:0 32px;background:linear-gradient(#ffe99a,#ffbd48);box-shadow:0 5px 0 #b55b24,0 14px 40px #220a2580,0 0 30px #ff9d355c,inset 0 0 0 2px #fff2b095;border-radius:99px;color:#462014;white-space:nowrap;font-size:clamp(18px,2.62vh,25px);letter-spacing:.035em;font-weight:750}
+#start svg:first-child{rotate:-16deg;margin-right:2px}#start svg:last-child{margin-left:8px;width:1em;stroke-width:2.5}
+#sound,#reset{position:absolute;top:max(20px,env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;color:#fff9e6;background:#041237a6;border:1px solid #fff7cf59;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);z-index:12}
+#sound{right:max(20px,env(safe-area-inset-right))}#reset{left:max(20px,env(safe-area-inset-left))}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .hear{display:none}
+#hint,#cue{position:absolute;left:50%;translate:-50% 0;width:max-content;max-width:94vw;line-height:1.48;text-align:center;text-wrap:balance}
+#hint{bottom:max(5.2vh,calc(var(--bottom) + 9px));color:#fff4da;font-weight:560;font-size:clamp(15px,2.13vh,21px);padding:11px 22px;gap:11px;border-radius:55px;box-shadow:0 8px 24px #0a103e33;border:1px solid #ffedcd58;background:#070d2ddc;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:6}
+#hint svg{color:#ffcf6a;flex:none}
+#cue{top:max(7.2vh,calc(env(safe-area-inset-top) + 10px));font-weight:750;font-size:clamp(20px,3.56vh,37px);color:#fff8de;text-shadow:0 2px 4px #000,0 0 25px #071842;pointer-events:none;z-index:5;letter-spacing:.02em}
+#cue.speech{top:14%;padding:.63em 1.17em;color:#301e2a;background:#fff8e5;box-shadow:0 5px 0 #432240,0 14px 25px #080f3c52;text-shadow:none;border:2px solid #432240;transform:rotate(-3deg);border-radius:1.6em}
+#cue.speech:after{position:absolute;content:'';left:46%;bottom:-.6em;border-top:.7em solid #fff8e5;border-left:.3em solid transparent;border-right:.52em solid transparent}
+#cue.note{font-size:clamp(16px,2.7vh,26px);color:#ffedab;top:max(5.8vh,calc(env(safe-area-inset-top) + 8px))}
+#cue.big{font:900 min(20vh,25vw)/1.08 'Arial Black',Arial,sans-serif;letter-spacing:0;color:#ffe49a;-webkit-text-stroke:.026em #fff7ce;top:7%;text-shadow:0 0 .35em #ff892c99,0 .03em 0 #b85728}
+#cue.title{font-size:clamp(32px,7.4vh,83px);font-weight:950;transform:rotate(-4deg);color:#fff0b8;-webkit-text-stroke:.025em currentColor;letter-spacing:.08em;text-shadow:0 .06em 0 #9f3926,0 0 30px #ff7739}
+#action{position:absolute;background:transparent;border-radius:16px;z-index:4;left:0;top:0;padding:0}
+#action:active{scale:1}
+#aside{position:absolute;top:25%;left:50%;translate:-50% 0;padding:6px 14px;background:#100f2db8;border-radius:2em;font-size:15px;letter-spacing:.06em;text-align:center;width:max-content;max-width:87vw;pointer-events:none;text-shadow:0 1px 5px #000;font-weight:550}
+#goLeft,#goRight{position:absolute;border-radius:50%;z-index:4}
+#app:is([data-mode=crowd],[data-mode=duo],[data-mode=gap]) #cue.note{background:#091134c9;border-radius:2em;box-shadow:0 3px 12px #04143522;padding:.36em .97em;max-width:calc(100vw - 115px);font-size:clamp(15px,min(4.8vw,3.1vh),26px);top:max(3.6vh,env(safe-area-inset-top))}
+@media(max-aspect-ratio:4/5){#app:is([data-mode=crowd],[data-mode=duo],[data-mode=gap]) #cue.note{top:12%;max-width:91vw;background:none;font-size:clamp(16px,5vw,24px);box-shadow:none}}
+#app[data-mode=crowd] #hint{bottom:max(1.6vh,env(safe-area-inset-bottom));font-size:clamp(14px,2.2vh,21px);padding:9px 20px}
+#app[data-mode=duo] #cue.retort{top:8%;font-size:clamp(18px,min(4.75vw,3.35vh),32px);background:linear-gradient(#1680e3,#1355b4);border-radius:24px;box-shadow:0 6px #07164880;border:2px solid #aff5ff;color:#fff;padding:.6em .94em;text-shadow:none}
+#app[data-mode=duo] #cue.retort::before{content:'你';color:#b9fbff;padding-right:.65em;margin-right:.65em;border-right:1px solid #a6dcff91}
+#app[data-mode=duo] #cue.speech{top:7%;font-size:clamp(18px,min(5vw,3.38vh),33px)}
+#endButtons{position:absolute;bottom:max(1.6vh,env(safe-area-inset-bottom));left:50%;translate:-50% 0;display:flex;gap:14px;justify-content:center;white-space:nowrap}
+#endButtons button{background:#081030cb;font-size:clamp(14px,2.1vh,18px);padding:clamp(9px,1.4vh,16px) 21px;border-radius:3em;border:1px solid #ffffff80}
+#endButtons #back{background:#ffe09a;color:#302030;border-color:#ffe09a}
+@media(max-height:510px){#app[data-mode=crowd] #hint{padding:5px 16px;font-size:13px}#endButtons{gap:10px}#endButtons button{font-size:13px;padding:6px 18px}}
+@media(max-aspect-ratio:4/5){
+ #intro{top:max(11.3vh,calc(30px + env(safe-area-inset-top)))}h1{font-size:min(8vh,12.1vw);line-height:1.21;margin-top:2.6vh}h1 small{font-size:.765em}
+ #sound,#reset{width:39px;height:39px;top:max(14px,env(safe-area-inset-top))}#sound{right:14px}#reset{left:14px}
+ #cue{top:12.5%;font-size:clamp(18px,5.15vw,29px);max-width:92vw}
+ #cue.note{top:11%}#cue.big{top:12%}#cue.title{top:16%;font-size:11vw}
+ #hint{max-width:94vw;font-size:15px;bottom:max(6vh,calc(20px + var(--bottom)));padding:11px 16px}
+ #date{font-size:13px}#aside{top:24%;font-size:14px}
+}
+@media(max-height:500px){#intro{top:4vh}h1{margin-top:1vh}#start{height:44px;bottom:6vh;font-size:16px}#hint{font-size:13px;bottom:4vh;padding:7px 15px}#cue{font-size:18px}#cue.big{top:3vh;font-size:15vh}#cue.note{top:3%;font-size:14px}#sound,#reset{width:36px;height:36px;top:10px}}
+#cue.speech{max-width:92vw;white-space:pre-line;text-wrap:pretty;top:10%}
+#app[data-mode=chaos] #cue.speech,#app[data-mode=clear] #cue.speech{top:5%;font-size:clamp(16px,min(3.14vh,4.72vw),34px);padding:.51em 1.05em}
+#app[data-mode=chaos] #hint,#app[data-mode=happy] #hint{bottom:max(4vh,var(--bottom))}
+@media(min-aspect-ratio:4/5){#cue.big{top:2.2%;font-size:18vh}}
+@media(max-aspect-ratio:4/5){
+ #cue.big{top:7%;font-size:min(18vh,25vw)}
+ #cue.title{top:10%;font-size:min(10.6vw,7.6vh)}
+ #app[data-mode=chaos] #cue.speech,#app[data-mode=clear] #cue.speech{top:10%;max-width:86vw}
+ #app[data-mode=chaos] #hint,#app[data-mode=happy] #hint{padding:9px 16px}
+}
+@media(max-height:605px){
+ #hint{padding:7px 16px;font-size:13px;bottom:max(3vh,env(safe-area-inset-bottom))}
+ #cue.speech{font-size:16px}
+}
+@media(hover:hover){#start:hover,#back:hover{filter:brightness(1.08)}#sound:hover,#reset:hover,#hint:hover{border-color:#ffda86;background-color:#22244b}}
+</style>
+</head>
+<body>
+<main id="app" aria-label="互动跨年夜">
+<canvas id="sky"></canvas><canvas id="eggs"></canvas><canvas id="fx"></canvas>
+<div id="dusk" class="full"></div>
+<div id="intro" class="full">
+ <div id="date">12.31  ·  跨年夜</div>
+ <h1><small>给你占了个</small>看烟花的<strong>好位置<svg viewBox="0 0 224 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffc85d" d="M1 15Q90-5 221 9L218 14Q111 6 5 19Z"/><path fill="#ffd97b" d="M78 18Q144 8 207 17L181 17Q134 14 83 20Z"/></svg></strong><span class="flare a">✦</span><span class="flare b">✧</span></h1>
+</div>
+<button id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/></svg>去我的位置<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>
+<button id="reset" aria-label="从头再来" title="从头再来" hidden><svg viewBox="0 0 24 24"><path d="M3 5v6h6M3.7 10a8.6 8.6 0 1 1 1.9 8"/></svg></button>
+<button id="sound" aria-label="关闭声音" aria-pressed="true" title="关闭声音"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="hear" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 6 6m-6 0 6-6"/></svg></button>
+<div id="cue" role="status" aria-live="polite" hidden></div>
+<div id="aside" hidden></div>
+<button id="action" hidden></button>
+<button id="hint" hidden><svg viewBox="0 0 24 24"><path id="glyph" d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg><span></span></button>
+<button id="goLeft" aria-label="挤进左边的空位" hidden></button>
+<button id="goRight" aria-label="挤进右边的空位" hidden></button>
+<div id="endButtons" hidden><button id="again">再挤一次</button><button id="back">回到 2027</button></div>
+</main>
+<script>__CODE__</script>
+<!-- 远景插图由内置 image_gen 生成，原始提示词
+__ART__
+现场音乐与人群氛围使用 Sound 原创录音，剪辑后嵌入。
+__LIC__ -->
+</body></html>
