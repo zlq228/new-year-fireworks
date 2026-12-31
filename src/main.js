@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { createFlock } from './flock.js';
 const $=id=>document.getElementById(id),sky=$('sky'),fx=$('fx'),S=sky.getContext('2d'),C=fx.getContext('2d'),stage=$('app');
 const {PI,sin,cos,abs,min,max,round,exp,sqrt}=Math,TAU=PI*2,rand=(a=0,b=1)=>a+Math.random()*(b-a);
 const clamp=(v,a=0,b=1)=>max(a,min(b,v)),mix=(a,b,f)=>a+(b-a)*f,soft=n=>clamp(n)**2*(3-2*clamp(n)),out=n=>1-(1-clamp(n))**3;
@@ -167,18 +168,18 @@ function confetti(){
   C.fillStyle=['#ffdf6b','#ee605f','#55e8e5','#fff3b3','#ff93db'][Math.floor(a*6)%5];C.fillRect(-3,-7,6*cos(a+time*5),12*sp);C.restore()
  }C.restore()
 }
-// The two lit spots and both eggs use the same projected plaza coordinates.
+// The two lit spots and both sheep use the same projected plaza coordinates.
 function view(){
  const steps=mode==='gap'?soft(age/.86):mode==='lens'?1:0;
  const end=mode==='duo';
  const lane=min(W*.259,H*.374);
  const chase=clamp((t-walkAt)/.57),bounce=mild?0:abs(sin(chase*PI*2))*sin(chase*PI);
  const x=W/2+lane*pan;
- const size=min(W*.111,H*.087);
+ const size=min(W*.103,H*.085);
  const fromY=H*(portrait?.778:.775),targetY=H*(portrait?.625:.664);
  const around=countMoves>1?sin(chase*PI)*1.21:0;
  const y=mix(fromY,targetY,clamp((t-firstStep)/.6))-size*(bounce*.33+sin(steps*PI)*.24-around)-steps*H*.084;
- const ahead=min(W*.178,H*.15);
+ const ahead=min(W*.168,H*.147);
  const blockX=W/2+lane*head;
  const blockY=H*(portrait?.479:.459);
  const gateY=H*(portrait?.625:.664);
@@ -267,21 +268,14 @@ function player(){
  const turn=PI+.28*(pan-aim)+.05*sin(t);
  Object.assign(p,{x,y:py,radius:size});
  if(!renderer){
-  if(blend>.002)simpleEgg(S,x,py,size,1,false,false);
+  if(blend>.002)simpleSheep(S,x,py,size,N-1,false,false);
   return
  }
- eggNode.position.set(x-W*.5,H*.5-py,5480);eggNode.rotation.set(.091,turn,lean,'ZXY');
- eggNode.scale.setScalar(blend>.001?size:.00001);eggNode.updateMatrix();
- commitEgg(N-1,2,false)
+ sheepNode.position.set(x-W*.5,H*.5-py,5480);sheepNode.rotation.set(.091,turn,lean,'ZXY');
+ sheepNode.scale.setScalar(blend>.001?size:.00001);sheepNode.updateMatrix();
+ const stride=mild?0:sin((t-walkAt)*20)*clamp(1-(t-walkAt)/.73);
+ flock.draw(N-1,sheepNode,2,false,t,stride,mild,W,H)
 }
-function commitEgg(i,hat,shock){
- for(const part of parts){
-  matrix.copy(eggNode.matrix);
-  if((part.hat&&(part.hat===true?hat!==1:hat!==2))||(part.expression&&(part.expression==='shock')!==shock))matrix.multiply(hatMat.makeScale(.0001,.0001,.0001));
-  part.obj.setMatrixAt(i,matrix.multiply(part.m))
- }
-}
-
 function stageDims(){
  const vm=view();
  const sw=max(W*1.04+vm.lane*1.86*vm.blend,min(H*1.745,W*(portrait?2.18:1.59)));
@@ -317,7 +311,7 @@ function background(){
  S.save();S.shadowBlur=16;S.shadowColor='#ff9038';
  if(mode==='duo'){
   font(S,'剩 余 观 众',centerX,centerY-size*.581,size*.23,'#ffde90',700);
-  font(S,'2 颗',centerX,centerY+size*.105,size*.806,'#fff6ce',800)
+  font(S,'2 只',centerX,centerY+size*.105,size*.806,'#fff6ce',800)
  }else if(!['happy','chaos','clear','lens'].includes(mode)&&!(mode==='result'&&t>unveil)){
   font(S,timeStr,centerX,centerY+size*.058,size*.835,'#fff1b4',750,sw*.273,'"Courier New",monospace');
   font(S,'跨 年 倒 计 时',centerX,centerY-size*.58,size*.21,'#ffe39a',600)
@@ -325,12 +319,12 @@ function background(){
  S.restore();plazaFloor();
 }
 // Instanced 3D crowd, including a front row with scarves, earmuffs and party hats.
-const rowSize=[23,19,15,11,7,5,3],N=1+rowSize.reduce((a,b)=>a+b,0),parts=[],people=[];
+const rowSize=[23,19,15,11,7,5,3],N=1+rowSize.reduce((a,b)=>a+b,0),people=[];
 rowSize.forEach((n,r)=>{for(let j=0;j<n;j++)people.push({r,id:j-(n-1)/2,phase:rand(0,TAU),size:rand(.91,1.06)})});
 const hero=people.length-2;
 people.push({});
-let root,world,renderer,camera,flat;
-const eggNode=new T.Object3D(),matrix=new T.Matrix4(),hatMat=new T.Matrix4(),scarfMat=new T.Matrix4();
+let root,world,renderer,camera,flat,flock;
+const sheepNode=new T.Object3D();
 function paintedGold(){
  const c=document.createElement('canvas');c.width=c.height=256;
  const g=c.getContext('2d'),p=g.createLinearGradient(90,0,158,256);
@@ -340,61 +334,8 @@ function paintedGold(){
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  return new T.MeshMatcapMaterial({matcap:map})
 }
-const shader=(color,shine=36,reflect=0x352d34)=>new T.MeshPhongMaterial({color,shininess:shine,specular:reflect});
-const plain=color=>new T.MeshBasicMaterial({color});
-function makeEggs(gold){
- const ball=new T.SphereGeometry(1,14,11),smoothBall=new T.SphereGeometry(1,26,21);
- const eggGeo=smoothBall.clone(),pos=eggGeo.attributes.position;
- for(let i=0;i<pos.count;i++){
-  const y=pos.getY(i),k=1-y*.16;
-  pos.setXYZ(i,pos.getX(i)*k,y*1.135,pos.getZ(i)*k*.96)
- }
- eggGeo.computeVertexNormals();
- const colors=[0xf34443,0x269eac,0xff813b,0x8760e2,0xf55582,0x38a4df];
- const white=shader(0xffefcd,36),butter=shader(0xffb11b,26),dark=shader(0x2d1720,70),pink=shader(0xff7562,24),tangerine=shader(0xff8427),sugar=plain(0xfffbdb);
- function part(geo,mat,x,y,z,sx,sy,sz,rz=0,hat=false,colored=false){
-  const obj=new T.InstancedMesh(geo,mat,N);obj.frustumCulled=false;obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  const node=new T.Object3D();node.position.set(x,y,z);node.scale.set(sx,sy,sz);node.rotation.z=rz;node.updateMatrix();
-  if(colored)for(let i=0;i<N;i++)obj.setColorAt(i,new T.Color(i===N-1?0x009fff:colors[i===hero||i===hero-1?0:(i*7+Math.floor(i/5))%6]));
-  root.add(obj);parts.push({obj,m:node.matrix,hat})
- }
- part(eggGeo,white,0,0,0,1,1,1);
- const bright=shader(0xffffff,18);
- part(ball,bright,0,-.68,0,.955,.24,.954,0,false,true);
- part(ball,bright,0,-.84,0,.886,.16,.868,0,false,true);
- part(ball,bright,.51,-1.06,-.572,.207,.4,.136,.19,false,true);
- part(ball,bright,.18,-1.19,-.662,.22,.413,.144,-.15,false,true);
- const arch=new T.TorusGeometry(.988,.081,7,32,PI);
- part(arch,bright,0,.145,0,1,1.067,1,0,2,true);
- for(let sign of [-1,1]){
-  part(ball,bright,sign*.95,.183,0,.245,.362,.352,0,2,true);
-  part(ball,gold,sign*1.128,.183,0,.088,.237,.224,0,2)
- }
- part(smoothBall,butter,0,-.08,.755,.775,.755,.43);
- for(let a of [-1,1]){
-  part(ball,dark,a*.31,-.021,1.144,.077,.116,.056);
-  part(ball,sugar,a*.31-.012,.02,1.195,.024,.028,.012);
-  part(ball,pink,a*.48,-.194,1.085,.115,.065,.034);
-  part(ball,white,a*.937,-.24,.095,.19,.377,.25,a*.48);
-  part(ball,tangerine,a*.394,-1.04,.22,.31,.148,.343)
- }
- const grin=new T.TorusGeometry(.152,.036,6,14,PI*.83);
- part(grin,dark,0,-.094,1.18,1,.82,1,PI*1.085);
- parts.at(-1).expression='happy';
- part(ball,dark,0,-.21,1.187,.112,.127,.044);
- parts.at(-1).expression='shock';
- for(const s of [-1,1]){
-  part(ball,dark,s*.313,.168,1.137,.104,.033,.03,-s*.29);
-  parts.at(-1).expression='shock'
- }
- part(new T.ConeGeometry(.46,.98,18),shader(0xffffff),.225,1.43,-.01,1,1,1,-.22,true,true);
- part(ball,gold,.175,1.22,.006,.358,.077,.358,-.22,true);
- part(ball,sugar,.246,1.58,.003,.214,.055,.214,-.22,true);
- part(ball,sugar,.123,1.01,0,.46,.08,.46,-.22,true);
- part(ball,sugar,.325,1.91,0,.143,.143,.143,0,true);
-}
 function setup3D(){
- const elem=$('eggs'),gl=elem.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
+ const elem=$('sheep'),gl=elem.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'});
  if(!gl)throw Error('No WebGL 2');
  renderer=new T.WebGLRenderer({canvas:elem,context:gl,antialias:true,alpha:true});
  renderer.setClearColor(0,0);world=new T.Scene();
@@ -403,27 +344,72 @@ function setup3D(){
  world.add(new T.HemisphereLight(0xfff4ec,0xdabbee,1.39));
  function direct(col,n,x,y,z){const a=new T.DirectionalLight(col,n);a.position.set(x,y,z);world.add(a);return a}
  direct(0xffdd90,4.5,1,3,-3);direct(0xffa477,2.5,-3,1,-2);direct(0xffeee0,1.28,-3,5,5);direct(0x9197ff,1.4,5,1,1);
- makeEggs(paintedGold())
+ const colors=[0xf34443,0x269eac,0xff813b,0x8760e2,0xf55582,0x38a4df];
+ flock=createFlock(root,N,i=>i===N-1||i===hero+1?0x009fff:colors[i===hero||i===hero-1?0:(i*7+Math.floor(i/5))%6],paintedGold())
 }
-function twoD(){renderer=null;$('eggs').hidden=true;flat=S}
-function simpleEgg(g,x,y,r,idx,looks,hat){
- const col=['#f95447','#67b9da','#ffb423','#ae6dd6','#f976a2'][idx%5];
- g.save();g.translate(x,y);g.scale(r,r);
- let fill=g.createRadialGradient(-.4,-.7,.03,0,.1,1.29);
- fill.addColorStop(0,'#fffef0');fill.addColorStop(.71,'#ffdbad');fill.addColorStop(1,'#bb7c73');
- oval(g,0,0,1,1.14,fill);
- if(hat){g.beginPath();g.moveTo(-.32,-1);g.lineTo(.35,-1.98);g.lineTo(.58,-.95);g.fillStyle=col;g.fill();oval(g,.35,-1.95,.142,.142,'#fff5c7')}
- else{for(let i of [-1,1])oval(g,i*.948,-.137,.208,.355,col)}
- oval(g,0,.81,.886,.233,col);oval(g,0,.68,.942,.18,col);
- if(looks){
-  oval(g,0,.03,.753,.74,'#ffb529');
-  for(let i of [-1,1]){oval(g,.298*i,0,.066,.116,'#321635');oval(g,.468*i,.17,.12,.061,'#ff6953')}
-  if(surprise>.49){oval(g,0,.218,.12,.15,'#352231');for(const s of [-1,1])line(g,s*.2,-.235,s*.41,-.16,'#352231',.046)}
-  else{g.strokeStyle='#3b1e21';g.lineWidth=.04;g.beginPath();g.arc(0,.105,.127,0,PI);g.stroke()}
+function twoD(){renderer=null;$('sheep').hidden=true;flat=S}
+// Small, cached portraits for the phones, the year sign and the Canvas fallback.
+const portraits=new Map();
+function simpleSheep(g,x,y,r,idx,looks,hat){
+ const surprised=looks&&surprise>.47;
+ const color=idx===N-1?'#1596ef':idx===hero?'#ef3730':['#f15042','#469beb','#ed9138','#9858dc','#fa7093','#379b91'][idx%6];
+ const key=[color,looks,hat,surprised].join('/');
+ if(!portraits.has(key)){
+  const img=document.createElement('canvas');img.width=img.height=200;
+  const p=img.getContext('2d');p.translate(100,100);p.scale(58,58);
+  const fleece=gradient(p,0,-1,0,1,['#fffef5','#fff4d4','#e1b093']);
+  const cocoa='#502736',milk='#fffae6';
+  for(let s of [-1,1])oval(p,.27*s,1,.19,.123,cocoa);
+  oval(p,0,.67,.599,.43,fleece);
+  oval(p,0,.45,.676,.157,color);
+  if(looks)oval(p,0,.585,.118,.116,'#efac23');
+  else oval(p,.1,.85,.16,.16,milk);
+  if(hat){
+   p.beginPath();p.moveTo(-.243,-.924);p.lineTo(.086,-1.556);p.lineTo(.333,-.924);p.fillStyle=color;p.fill();
+   oval(p,.087,-1.55,.085,.085,milk)
+  }else{
+   p.beginPath();p.arc(0,-.12,.976,PI,TAU);p.strokeStyle=color;p.lineWidth=.145;p.stroke()
+  }
+  oval(p,0,-.239,.907,.786,fleece);
+  for(let j=0;j<13;j++){
+   let a=j*TAU/13;
+   oval(p,cos(a)*.725,sin(a)*.621-.232,.239,.234,fleece)
+  }
+  for(let s of [-1,1]){
+   if(!hat)oval(p,s*.94,.072,.205,.232,color);
+   oval(p,1.029*s,-.31,.347,.145,'#f8c88d',s*.363);
+   oval(p,1.085*s,-.297,.204,.073,'#ee8b74',s*.363);
+   p.lineCap='round';
+   for(let j=0;j<2;j++){
+    p.beginPath();
+    for(let v=0;v<=40;v++){
+     let a=PI*(1.04-v*.065),k=.306-.0066*v;
+     p.lineTo(s*(.83+k*cos(a)),-.816-k*sin(a))
+    }
+    p.strokeStyle=j?'#e6a052':'#8d4625';p.lineWidth=j?.125:.213;p.stroke()
+   }
+  }
+  if(looks){
+   oval(p,0,-.17,.69,.571,'#ffbd4d');
+   for(let s of [-1,1]){
+    oval(p,.285*s,-.206,.074,.11,cocoa);oval(p,.285*s-.022,-.249,.026,.027,milk);
+    oval(p,.463*s,-.061,.102,.055,'#ff805e');oval(p,.094*s,-.03,.164,.127,milk);
+    if(surprised)line(p,.23*s,-.464,.369*s,-.407,cocoa,.043)
+   }
+   oval(p,0,-.103,.081,.056,cocoa);
+   if(surprised)oval(p,0,.051,.087,.096,cocoa);
+   else{
+    p.beginPath();p.moveTo(-.157,-.012);p.bezierCurveTo(-.133,.083,-.021,.063,0,-.02);p.bezierCurveTo(.021,.063,.133,.083,.157,-.012);
+    p.strokeStyle=cocoa;p.lineWidth=.034;p.stroke()
+   }
+   for(let j=-2;j<=2;j++)oval(p,j*.184,-.797+.039*j*j,.197,.175,milk)
+  }else for(let j=0;j<6;j++)oval(p,.359*cos(j*PI/3),-.22+.323*sin(j*PI/3),.23,.23,'#fff6e548');
+  portraits.set(key,img)
  }
- g.restore()
+ g.drawImage(portraits.get(key),x-r*100/58,y-r*100/58,r*200/58,r*200/58)
 }
 function updatePeople(){
+ if(renderer)flock.begin();
  const left=hero-1;
  const viewing=mode==='intro'||mode==='sit'||mode==='duo',inLens=mode==='lens',crazed=mode==='chaos'||mode==='clear';
  const partyFrame=mode==='result'?soft((t-unveil+.21)/.89):['happy','chaos','clear'].includes(mode)?1:0;
@@ -432,13 +418,14 @@ function updatePeople(){
  for(let i=0;i<N-1;i++){
   const p=people[i],{r,id,phase:a}=p,isHero=i===hero,lastRow=r===6,main=lastRow&&id===0;
   let hat=i===left||(!main&&(i%4===1||r===2&&i%2===0))?1:i%3===0||main||i===hero+1?2:0;
+  if(lastRow&&viewing)hat=2;
   let zPos=r*562+(isHero?285:0)+11*cos(i*1.69);
   const sway=mild?0:sin(t*(1.23+r*.103)+a),jitter=cos(phaseTime()+a*2);
   let spacing=max(W/(rowSize[r]-1),M*[.044,.073,.114,.151,.235,.323,.46][r]);
-  if(lastRow)spacing=M*(portrait?.443:.465);
+  if(lastRow)spacing=M*(portrait?.288:.465);
   const offset=r%2===0?0:.45;
   let scale=spacing*.565*p.size;
-  if(lastRow)scale=portrait?M*.248:min(W*.167,H*.222);
+  if(lastRow)scale=portrait?min(M*.211,H*.105):min(W*.158,H*.193);
   let x=W/2+spacing*(id+offset)+sway*scale*.08;
   if(lastRow&&!portrait&&abs(id)===1)x=W/2+id*min(W*.344,M*.53)+.025*scale*sway;
   let y=H*[.86,.892,.942,.982,1.027,1.081,1.109][r]+M*(.039*sway+.025*jitter)*.44;
@@ -446,7 +433,8 @@ function updatePeople(){
   if(r===4&&id===0)y+=H*.202;
   if(r===5)y+=M*.065;
   if(r===6&&id===0)y=H+scale*1.19;
-  if(lastRow&&id!==0)y=H*(portrait?.927:.88)+sway*scale*.039;
+  if(lastRow&&id!==0)y=H*(portrait?.813:.842)+sway*scale*.039;
+  if(lastRow&&id!==0&&portrait&&viewing)y-=H*.009;
   if(!lastRow&&abs(x-W*.5)<M*.267+scale*.86)y=max(y,(portrait?.697:.772)*H+scale*(hat===1?2.1:1.32));
   const closeWeight=vm.blend;
   if(closeWeight>0){
@@ -527,7 +515,8 @@ function updatePeople(){
   if(!main)y-=wave*(portrait?.37:1);
   let face=flip;
   if(lastRow&&id===-1)face=max(face,1-closeWeight);
-  if(lastRow&&id===1&&mode==='intro')face=soft((sin(t*.91-1.6)-.769)*5);
+  if(lastRow&&id===1&&mode==='sit')face=1-closeWeight;
+  if(lastRow&&id===1&&mode==='intro')face=1;
   if(main)face=vm.end?soft((age-.8)*2.4):max(face,turnNorm);
   if(crazed&&i===left&&mode==='clear')face=1;
   const rotY=mix(PI+.1*jitter,(-.37*id+.081*sway)/(abs(id)+.61),face);
@@ -538,13 +527,14 @@ function updatePeople(){
    S.save();S.globalAlpha=closeWeight*.53;
    oval(S,x,y+scale*1.13,scale*.91,scale*.151,'#0609228c');S.restore()
   }
-  if(!renderer){simpleEgg(flat,x,y,scale,i,face>.5,hat===1);continue}
-  eggNode.position.set(x-W/2,H/2-y,zPos);
-  eggNode.rotation.set(.078*sin(a+t),rotY,rotZ,'ZXY');eggNode.scale.setScalar(scale);eggNode.updateMatrix();
-  commitEgg(i,hat,surprise>.47)
+  if(!renderer){simpleSheep(flat,x,y,scale,i,face>.5,hat===1);continue}
+  sheepNode.position.set(x-W/2,H/2-y,zPos);
+  sheepNode.rotation.set(.078*sin(a+t),rotY,rotZ,'ZXY');sheepNode.scale.setScalar(scale);sheepNode.updateMatrix();
+  const stride=isHero&&!mild?sin(23*t)*clamp(abs(head-blockAim)*3):0;
+  flock.draw(i,sheepNode,hat,surprise>.47,t,stride,mild,W,H)
  }
  player();
- if(renderer){for(let part of parts)part.obj.instanceMatrix.needsUpdate=true;renderer.render(world,camera)}
+ if(renderer){flock.finish();renderer.render(world,camera)}
 }
 function phaseTime(){return t*1.21}
 function resize(){
@@ -563,7 +553,11 @@ function paw(x,y,r,hand){
  oval(C,0,r*.65,r*.69,r*1.68,g);
  const f=C.createRadialGradient(-r*.19,-r*.47,.12*r,0,0,r*1.11);
  f.addColorStop(0,'#fffbee');f.addColorStop(.53,'#ffe1b5');f.addColorStop(1,'#d48060');
- C.shadowColor='#56233655';C.shadowBlur=r*.37;oval(C,-r*.11*hand,0,.742*r,1.03*r,f);C.restore()
+ C.shadowColor='#56233655';C.shadowBlur=r*.37;oval(C,-r*.11*hand,0,.742*r,1.03*r,f);
+ C.shadowBlur=0;
+ for(let side of [-1,1])oval(C,r*(side*.302-hand*.09),-r*.54,r*.367,r*.537,gradient(C,0,-r,0,0,['#513037','#92503c']),side*.11);
+ for(let i=-1;i<=1;i++)oval(C,r*i*.415,r*.17,r*.31,r*.302,'#ffefcb');
+ C.restore()
 }
 function innerView(x,y,w,h,n){
  C.save();C.translate(x,y);
@@ -574,7 +568,7 @@ function innerView(x,y,w,h,n){
  const txtSize=min(bw*.044,bh*.108,w*.14);font(C,'23:59:55',0,.088*bh,txtSize,'#ffedaa',700,w*.76,'monospace');
  for(let i=0;i<21;i++){
   const r=min(w,h)*(.1+(.07*(i%3))),j=i%7;
-  simpleEgg(C,(j-3)*w/6.1+r*sin(i)*.3,h*(.361+.087*Math.floor(i/7))+r*sin(t*1.34+i)*.07,r,i,false,i%4===0);
+  simpleSheep(C,(j-3)*w/6.1+r*sin(i)*.3,h*(.361+.087*Math.floor(i/7))+r*sin(t*1.34+i)*.07,r,i,false,i%4===0);
  }
  C.restore()
 }
@@ -669,7 +663,7 @@ function drawCalculator(x,y,z,active=false,actionable=true){
  rect(C,-161,-213,322,435,23,'#47273a');C.shadowBlur=0;C.shadowOffsetY=0;
  rect(C,-161,-215,322,429,22,gradient(C,0,-215,0,214,['#fffae5','#f4e6c8','#d4bc9c']),'#ffe9bd',2);
  rect(C,-153,-205,306,163,15,gradient(C,0,-205,0,-48,['#413c43','#2c2e34']),'#897462',2);
- font(C,'圆蛋牌',-94,-183,20,'#fff5e4',850);
+ font(C,'咩咩牌',-94,-183,20,'#fff5e4',850);
  font(C,'年 份 专 用',-18,-182,10,'#d0c9c2',500);
  rect(C,49,-193,87,22,3,'#251b23','#121218',2);for(let j=0;j<4;j++)rect(C,52+j*20.5,-190,18.5,16,1,'#63433c');
  rect(C,-139,-162,278,105,8,'#151716','#72685e',2);
@@ -753,7 +747,7 @@ function banner(){
  }
  for(let side of [-1,1]){
   line(C,side*r*1.21,-.56*r,side*r*1.21,.69*r,'#ffce63',r*.062);
-  simpleEgg(C,side*r*1.528,r*(.148+.068*sin(t*4+side)),r*.353,side===1?1:0,true,true)
+  simpleSheep(C,side*r*1.528,r*(.148+.068*sin(t*4+side)),r*.353,side===1?1:0,true,true)
  }
  C.restore()
 }
@@ -773,7 +767,7 @@ function enter(){
  started=true;unlock();setMode('sit');tick();bedVolume();
  later(1.32,()=>{
   setMode('crowd');close=1;
-  label('说好的好位置呢？','note');tip('点发光的空位，往前挤',2)
+  label('烟花没看见，光看见羊毛了。','note');tip('点发光的空位，往前挤',2)
  })
 }
 function gap(){
@@ -782,17 +776,17 @@ function gap(){
  later(.32,()=>label('终于能看见了！','note'));
  later(1.46,()=>{
   setMode('lens');swoop();
-  later(.59,()=>{label('……怎么还有人带平板？');tip('放大前排的屏幕看看',1)});
-  later(4.7,()=>label('借他的屏幕看一眼。','note'))
+  later(.59,()=>{label('哪只羊把平板带来了？');tip('放大前排的屏幕看看',1)});
+  later(4.7,()=>label('借它的屏幕看一眼。','note'))
  })
 }
 function moveAside(sign,hit=false){
  if(mode!=='crowd'||t<allowAgain)return;
  if(hit){
   if(t-turnAt<1.35)return;
-  turnAt=t;hush();tick();
-  const s=countMoves?'你怎么老跟着我？':'我也在等烟花呀！';
-  label(s,'speech');sayLine(s,'egg',1.09);
+  turnAt=t;hush();tone(1318,1318,.36,.082);tone(1760,1760,.45,.069,'sine',.08);
+  const s=countMoves?'你怎么老跟着我？':'咩？我挡着你啦？';
+  label(s,'speech');sayLine(s,'sheep',1.09);
   later(1.68,()=>{if(t-turnAt>1.64)label(countMoves?'另一边空出来了！':'从旁边的空位挤过去。','note')});
   return
  }
@@ -820,8 +814,8 @@ function zoom(){
  delayed.length=0;
  later(.68,()=>{
   if(toZ===3){beginCount();return}
-  label(toZ===1?'他也在看前面的手机。':'这回总该是第一排了吧？','note');
-  tip(toZ===1?'再靠近点':'看清他举的是什么',1)
+  label(toZ===1?'这只羊也在看前面的手机。':'这回总该是第一排了吧？','note');
+  tip(toZ===1?'再靠近点':'看看它举的是什么',1)
  })
 }
 let remaining=5;
@@ -861,7 +855,7 @@ function pressEq(){
   setMode('chaos');party=false;stopCheer();bursts.length=0;allowAgain=t+.48;
   if(year===2028){tone(520,50,.45,.17,'sawtooth');hiss(.27,1220,.12)}
   sayLine(readYear(year),'machine',1.25);label(readYear(year),'note');
-  const line=year===2028?'不是，谁又按了一下？':year===2029?'快！把横幅上的八改成九！':'哥，别按了！\n我今年刚办的健身卡！';
+  const line=year===2028?'不是，谁又按了一下？':year===2029?'快！把横幅上的八改成九！':'别按了！我刚烫的羊毛卷，\n还没发朋友圈呢！';
   later(1.5,()=>{label(line,'speech');sayLine(line,'crowd',1.18)});
   if(year===2030)later(4.55,clearYear);
   else later(3.33,()=>{tip(year===2028?'偷偷再按一下':'最后一下，真的',2)})
@@ -869,21 +863,21 @@ function pressEq(){
 }
 function clearYear(){
  if(mode!=='chaos')return;
- setMode('clear');deactivate();hush();const text='我来我来，按归零就好了。';label(text,'speech');sayLine(text,'egg',1.1);
+ setMode('clear');deactivate();hush();const text='我来我来，按归零就好了。';label(text,'speech');sayLine(text,'sheep',1.1);
  later(2.24,()=>{hitAt=t;clickKey();label('归零，归零。','note');sayLine('归零，归零。','machine',1.03);tone(100,36,1.23,.22)});
  later(3.43,duoScene)
 }
 function duoScene(){
  recenter();setMode('duo');bedVolume();head=blockAim=1;
  label('清零成功。','note');
- later(.65,()=>{label('全场就剩咱俩了。','note');tick()});
+ later(.65,()=>{label('全场就剩两只羊了。','note');tick()});
  later(2.28,()=>{blockAim=0;hiss(.3,950,.08);tone(205,120,.27,.14)});
  later(3.03,()=>{
-  const s='这回没人挡你了吧？';label(s,'speech');sayLine(s,'egg',1.13)
+  const s='这回没人挡你了吧？';label(s,'speech');sayLine(s,'sheep',1.13)
  });
  later(5.19,()=>{
-  label('就咱俩！你还挡我？！','retort');
-  sayLine('就咱俩！你还挡我？！','crowd',1.09);
+  label('就两只羊！你还挡我？！','retort');
+  sayLine('就两只羊！你还挡我？！','crowd',1.09);
   $('endButtons').hidden=false
  })
 }
@@ -958,8 +952,8 @@ function frame(now){
  surprise=mix(surprise,mode==='chaos'||mode==='clear'?1:0,1-exp(-dt*4.48));
  if(mode==='clear'&&age>2.35){
   const collapse=1-soft((age-2.35)/1.1);
-  for(let el of [sky,fx,$('eggs')])el.style.transform='scale('+collapse+','+collapse**2+') rotate('+((1-collapse)*7)+'deg)'
- }else if(sky.style.transform){for(let el of [sky,fx,$('eggs')])el.style.removeProperty('transform')}
+  for(let el of [sky,fx,$('sheep')])el.style.transform='scale('+collapse+','+collapse**2+') rotate('+((1-collapse)*7)+'deg)'
+ }else if(sky.style.transform){for(let el of [sky,fx,$('sheep')])el.style.removeProperty('transform')}
  S.clearRect(0,0,W,H);C.clearRect(0,0,W,H);
  background();updatePeople();
  if(mode==='lens'||mode==='count'||mode==='ready'){
@@ -968,7 +962,7 @@ function frame(now){
  banner();drawObjects();confetti();laneButtons();
 }
 try{setup3D()}catch(e){twoD()}
-$('eggs').addEventListener('webglcontextlost',e=>{e.preventDefault();twoD()});
+$('sheep').addEventListener('webglcontextlost',e=>{e.preventDefault();twoD()});
 function leaveEndingPreview(){
  if(location.hash==='#ending')history.replaceState(null,'',location.href.split('#')[0])
 }

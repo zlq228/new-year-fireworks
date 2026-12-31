@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#060d31">
-<title>给你占了个看烟花的好位置 🎆</title>
+<title>咩咩跨年夜 🐑 · 给你占了个看烟花的好位置</title>
 <style>
 :root{color-scheme:dark;--ink:#19213a;--gold:#ffda79;--ivory:#fff5db;--bottom:max(env(safe-area-inset-bottom),14px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -70,6 +70,7 @@ h1 svg{width:105%;height:.26em;position:absolute;left:-3%;bottom:-.17em;overflow
 @media(min-aspect-ratio:4/5){#cue.big{top:2.2%;font-size:18vh}}
 @media(max-aspect-ratio:4/5){
  #cue.big{top:7%;font-size:min(18vh,25vw)}
+ #start{bottom:max(3.2vh,calc(env(safe-area-inset-bottom) + 10px));height:clamp(46px,6.7vh,60px);font-size:clamp(16px,4.6vw,21px);padding:0 24px}
  #cue.title{top:10%;font-size:min(10.6vw,7.6vh)}
  #app[data-mode=chaos] #cue.speech,#app[data-mode=clear] #cue.speech{top:10%;max-width:86vw}
  #app[data-mode=chaos] #hint,#app[data-mode=happy] #hint{padding:9px 16px}
@@ -83,10 +84,10 @@ h1 svg{width:105%;height:.26em;position:absolute;left:-3%;bottom:-.17em;overflow
 </head>
 <body>
 <main id="app" aria-label="互动跨年夜">
-<canvas id="sky"></canvas><canvas id="eggs"></canvas><canvas id="fx"></canvas>
+<canvas id="sky"></canvas><canvas id="sheep"></canvas><canvas id="fx"></canvas>
 <div id="dusk" class="full"></div>
 <div id="intro" class="full">
- <div id="date">12.31  ·  跨年夜</div>
+ <div id="date">12.31  ·  咩咩跨年夜</div>
  <h1><small>给你占了个</small>看烟花的<strong>好位置<svg viewBox="0 0 224 20" preserveAspectRatio="none" aria-hidden="true"><path fill="#ffc85d" d="M1 15Q90-5 221 9L218 14Q111 6 5 19Z"/><path fill="#ffd97b" d="M78 18Q144 8 207 17L181 17Q134 14 83 20Z"/></svg></strong><span class="flare a">✦</span><span class="flare b">✧</span></h1>
 </div>
 <button id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3"/></svg>去我的位置<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button>

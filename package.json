@@ -2,7 +2,7 @@
   "name": "new-year-fireworks",
   "version": "1.0.0",
   "private": true,
-  "description": "给你占了个看烟花的好位置 · 小圆蛋互动跨年夜",
+  "description": "咩咩跨年夜 · 给你占了个看烟花的好位置",
   "scripts": {
     "build": "node build.cjs"
   },

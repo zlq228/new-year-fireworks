@@ -1,6 +1,8 @@
-# 给你占了个看烟花的好位置 🎆
+# 咩咩跨年夜 🐑 · 给你占了个看烟花的好位置
 
-一场由小圆蛋和计算器主持的互动跨年夜。你戴着蓝耳机，前面那颗蛋戴着红耳机。广场这么大，你往哪边挤，它就往哪边挪。
+[去广场看烟花](https://zlq228.github.io/new-year-fireworks/)
+
+一场由小绵羊和计算器主持的互动跨年夜。你戴着蓝耳机，前面那只羊戴着红耳机。广场这么大，你往哪边挤，它就往哪边挪。
 
 ## 本地运行
 
@@ -23,6 +25,6 @@ npm run build
 
 ## 项目文件
 
-场景和交互在 `src/main.js`，页面样式在 `src/index.template`。脚本 `build.cjs` 用 esbuild 打包，三维角色由 Three.js 绘制。生成的网页包含 Three.js 的许可声明。
+场景和交互在 `src/main.js`，小羊的三维模型和动作在 `src/flock.js`，页面样式在 `src/index.template`。脚本 `build.cjs` 用 esbuild 打包，三维角色由 Three.js 绘制。生成的网页包含 Three.js 的许可声明。
 
 广场背景由图片生成工具制作，原始提示词保存在 `assets/prompt.txt`。现场音乐和人群声由 Sound 生成，音频文件为 `assets/ambient.m4a`。
